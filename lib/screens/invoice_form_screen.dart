@@ -12,6 +12,7 @@ import '../models/part.dart';
 import '../providers/invoice_provider.dart';
 import '../services/pdf_service.dart';
 import '../services/validation.dart';
+import '../utils/car_data.dart';
 import '../utils/formatters.dart';
 import '../widgets/part_row.dart';
 import '../widgets/section_card.dart';
@@ -36,6 +37,7 @@ class _PartFields {
 
 class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _make;
   late final TextEditingController _model;
   late final TextEditingController _year;
   late final TextEditingController _client;
@@ -57,7 +59,22 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     _savedInvoice = invoice;
     _carType = invoice?.carType ?? 'Sedan';
     _invoiceDate = invoice?.invoiceDateTime ?? DateTime.now();
-    _model = TextEditingController(text: invoice?.carModel ?? '');
+
+    final modelStr = invoice?.carModel ?? '';
+    String initialMake = '';
+    String initialModel = '';
+    if (modelStr.isNotEmpty) {
+      final parts = modelStr.split(' ');
+      if (parts.length > 1 && carData.containsKey(parts[0])) {
+        initialMake = parts[0];
+        initialModel = parts.sublist(1).join(' ');
+      } else {
+        initialModel = modelStr;
+      }
+    }
+
+    _make = TextEditingController(text: initialMake);
+    _model = TextEditingController(text: initialModel);
     _year = TextEditingController(text: invoice?.carYear.toString() ?? '');
     _client = TextEditingController(text: invoice?.clientName ?? '');
     _email = TextEditingController(text: invoice?.clientEmail ?? '');
@@ -68,7 +85,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     _parts = invoice == null || invoice.parts.isEmpty
         ? [_PartFields()]
         : invoice.parts.map((part) => _PartFields(name: part.name, price: part.price.toString())).toList();
-    for (final controller in [_model, _year, _client, _email, _phone, _plate, _labor, _tax]) {
+    
+    for (final controller in [_make, _model, _year, _client, _email, _phone, _plate, _labor, _tax]) {
       controller.addListener(_refresh);
     }
     for (final part in _parts) {
@@ -81,7 +99,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
 
   @override
   void dispose() {
-    for (final controller in [_model, _year, _client, _email, _phone, _plate, _labor, _tax]) { controller.dispose(); }
+    for (final controller in [_make, _model, _year, _client, _email, _phone, _plate, _labor, _tax]) { controller.dispose(); }
     for (final part in _parts) { part.dispose(); }
     super.dispose();
   }
@@ -92,8 +110,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   Invoice _readInvoice() => Invoice(
         id: _savedInvoice?.id,
         carType: _carType,
-        carModel: _model.text.trim(),
-        carYear: int.parse(_year.text.trim()),
+        carModel: '${_make.text.trim()} ${_model.text.trim()}'.trim(),
+        carYear: int.tryParse(_year.text.trim()) ?? DateTime.now().year,
         clientName: _client.text.trim(),
         invoiceDateTime: _invoiceDate,
         clientEmail: _email.text.trim(),
@@ -171,13 +189,60 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final makes = carData.keys.toList()..sort();
+    final models = (carData[_make.text] ?? []).toList()..sort();
+
     return Scaffold(
       appBar: AppBar(title: Text(_savedInvoice == null ? 'New invoice' : 'Edit invoice')),
       body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
         SectionCard(title: 'Vehicle', icon: Icons.directions_car_outlined, child: Column(children: [
-          DropdownButtonFormField<String>(initialValue: _carType, decoration: const InputDecoration(labelText: 'Vehicle type'), items: const ['Sedan', 'SUV', 'Truck', 'Van', 'Motorcycle', 'Other'].map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(), onChanged: (value) => setState(() => _carType = value ?? _carType)),
+          DropdownButtonFormField<String>(value: _carType, decoration: const InputDecoration(labelText: 'Vehicle type'), items: const ['Sedan', 'SUV', 'Truck', 'Van', 'Motorcycle', 'Other'].map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(), onChanged: (value) => setState(() => _carType = value ?? _carType)),
           const SizedBox(height: 12),
-          TextFormField(controller: _model, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Make / model'), validator: (v) => Validation.requiredText(v, 'Model')),
+          Autocomplete<String>(
+            optionsBuilder: (TextEditingValue textEditingValue) {
+              if (textEditingValue.text == '') return const Iterable<String>.empty();
+              return makes.where((String option) => option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+            },
+            onSelected: (String selection) {
+              setState(() {
+                _make.text = selection;
+                _model.clear();
+              });
+            },
+            initialValue: TextEditingValue(text: _make.text),
+            fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+              return TextFormField(
+                controller: controller,
+                focusNode: focusNode,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Car Make (e.g. Toyota)', hintText: 'Search or type make'),
+                onChanged: (val) => _make.text = val,
+                validator: (v) => Validation.requiredText(v, 'Make'),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          Autocomplete<String>(
+            optionsBuilder: (TextEditingValue textEditingValue) {
+              final options = models.isNotEmpty ? models : <String>[];
+              if (textEditingValue.text == '') return options;
+              return options.where((String option) => option.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+            },
+            onSelected: (String selection) {
+              _model.text = selection;
+            },
+            initialValue: TextEditingValue(text: _model.text),
+            fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+              return TextFormField(
+                controller: controller,
+                focusNode: focusNode,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Car Model (e.g. Camry)', hintText: 'Search or type model'),
+                onChanged: (val) => _model.text = val,
+                validator: (v) => Validation.requiredText(v, 'Model'),
+              );
+            },
+          ),
           const SizedBox(height: 12),
           TextFormField(controller: _year, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Year'), validator: (v) => Validation.year(v, DateTime.now().year)),
         ])),

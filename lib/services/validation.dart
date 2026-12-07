@@ -6,7 +6,7 @@ class Validation {
       value == null || value.trim().isEmpty ? '$label is required' : null;
 
   static String? email(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Email is required';
+    if (value == null || value.trim().isEmpty) return null;
     return _email.hasMatch(value.trim()) ? null : 'Enter a valid email address';
   }
 
