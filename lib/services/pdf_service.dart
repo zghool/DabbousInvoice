@@ -20,6 +20,10 @@ class PdfService {
     final invoiceNo = invoice.id == null
         ? 'DRAFT'
         : 'INV-${invoice.invoiceDateTime.year}-${invoice.id!.toString().padLeft(4, '0')}';
+    
+    // Using Times Bold Italic as a built-in "script-like" font for the branding
+    final scriptFont = pw.Font.timesBoldItalic();
+
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(36),
@@ -33,7 +37,9 @@ class PdfService {
           padding: const pw.EdgeInsets.symmetric(horizontal: 22, vertical: 20),
           decoration: const pw.BoxDecoration(color: blue),
           child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-            logo == null ? pw.Text('Zghool', style: pw.TextStyle(color: PdfColors.white, fontSize: 28, fontWeight: pw.FontWeight.bold)) : pw.Image(logo, width: 112, height: 42, fit: pw.BoxFit.contain),
+            logo == null 
+                ? pw.Text('Dabbous Repair Store', style: pw.TextStyle(color: PdfColors.white, fontSize: 24, font: scriptFont)) 
+                : pw.Image(logo, width: 112, height: 42, fit: pw.BoxFit.contain),
             pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
               pw.Text('INVOICE', style: pw.TextStyle(color: PdfColors.white, fontSize: 21, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 5),
@@ -74,7 +80,7 @@ class PdfService {
         ]))),
         pw.SizedBox(height: 28),
         pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-          pw.Expanded(child: _signature('Authorized Signature', 'Zghool Store')),
+          pw.Expanded(child: _signature('Authorized Signature', 'Dabbous Repair Store')),
           pw.SizedBox(width: 35),
           pw.Expanded(child: _signature('Customer Signature', '')),
         ]),

@@ -157,7 +157,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     await Printing.layoutPdf(onLayout: (_) async => bytes, name: _fileName(_savedInvoice!));
   }
 
-  String _fileName(Invoice invoice) => 'Zghool-${invoice.id ?? 'draft'}-${invoice.invoiceDateTime.year}.pdf';
+  String _fileName(Invoice invoice) => 'Dabbous-${invoice.id ?? 'draft'}-${invoice.invoiceDateTime.year}.pdf';
 
   Future<void> _saveToDevice() async {
     final bytes = await _pdfBytes();
@@ -176,7 +176,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     final directory = await getTemporaryDirectory();
     final file = File('${directory.path}${Platform.pathSeparator}${_fileName(_savedInvoice!)}');
     await file.writeAsBytes(bytes, flush: true);
-    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], text: 'Zghool invoice for ${_client.text.trim()}'));
+    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], text: 'Dabbous invoice for ${_client.text.trim()}'));
   }
 
   Future<void> _pickDateTime() async {
@@ -249,7 +249,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         SectionCard(title: 'Customer', icon: Icons.person_outline, child: Column(children: [
           TextFormField(controller: _client, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Customer name'), validator: (v) => Validation.requiredText(v, 'Name')),
           const SizedBox(height: 12),
-          TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email'), validator: Validation.email),
+          TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email (optional)'), validator: Validation.email),
           const SizedBox(height: 12),
           TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone'), validator: Validation.phone),
           const SizedBox(height: 12),
